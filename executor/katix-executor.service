@@ -1,0 +1,21 @@
+# Install (as root):  cp executor/katix-executor.service /etc/systemd/system/ && systemctl daemon-reload && systemctl enable --now katix-executor
+# If the development executor is running (executor/run-dev.sh status), stop it first: executor/run-dev.sh stop
+[Unit]
+Description=Katix executor (host-side allow-listed actions)
+After=docker.service
+
+[Service]
+Environment=KATIX_EXEC_DIR=/srv/katix-secrets/executor
+Environment=KATIX_RUN_DIR=/srv/katix-secrets/run
+Environment=KATIX_APP_UID=10001
+# public https address (KATIX_PUBLIC_URL) = the passkey relying party for Face ID approvals; the same .env the compose stack uses
+EnvironmentFile=-/opt/katix/.env
+ExecStart=/usr/bin/python3 /opt/katix/executor/katix_executor.py serve
+Restart=always
+RestartSec=2
+NoNewPrivileges=yes
+ProtectHome=read-only
+ReadWritePaths=/srv/katix-secrets
+
+[Install]
+WantedBy=multi-user.target

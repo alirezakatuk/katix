@@ -1,0 +1,20 @@
+# Overlay for local end-to-end runs only: fake brain, fake Telegram on the host, no Secure cookie.
+name: katixe2e          # NEVER the production project name "katix" (other volume, container, network and port)
+services:
+  katix-app:
+    container_name: katixe2e-app-1
+    ports: !override ["127.0.0.1:8472:8470"]
+    environment:
+      KATIX_FAKE_BRAIN: "1"
+      KATIX_UI_LANGUAGE: "fa"      # the e2e scripts assert Persian texts (fresh installs default to English)
+      KATIX_MODELS_DIR: /models
+      KATIX_SECURE_COOKIES: "0"
+      TELEGRAM_BOT_TOKEN: "fake-token"
+      TELEGRAM_OWNER_ID: "42"
+      KATIX_TELEGRAM_API_BASE: "http://host.docker.internal:18081"
+    volumes:
+      - ${KATIX_E2E_MODELS:-./data/voice-cache}:/models:ro     # real voice models from tools/voice_bench.sh (optional)
+    extra_hosts: ["host.docker.internal:host-gateway"]
+networks:
+  edge:
+    name: katixe2e_edge

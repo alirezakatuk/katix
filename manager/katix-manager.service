@@ -1,0 +1,33 @@
+# Install (as root, by the owner):  cp manager/katix-manager.service /etc/systemd/system/ && systemctl daemon-reload && systemctl enable --now katix-manager
+# First run prints nothing; get the authenticator secret once with:  python3 /opt/katix/manager/katix_manager.py init   (add it as a THIRD entry "Katix manager")
+[Unit]
+Description=Katix Manager (project agent service)
+After=docker.service network-online.target
+Wants=network-online.target
+StartLimitIntervalSec=300
+StartLimitBurst=5
+
+[Service]
+Type=simple
+Environment=KATIX_MGR_DIR=/srv/katix-secrets/manager
+Environment=KATIX_RUN_DIR=/srv/katix-secrets/run
+Environment=KATIX_WORK_ROOT=/var/lib/katix-work
+Environment=KATIX_CLAUDE_BIN=/usr/local/bin/claude
+# Claude subscription token (same file the app uses; the unit reads it, nothing is copied)
+EnvironmentFile=-/srv/katix-secrets/katix.env
+# public https address (KATIX_PUBLIC_URL) = the passkey relying party; the same line the compose stack uses
+EnvironmentFile=-/opt/katix/.env
+# uid of the app container user (so it can read manager.key)
+Environment=KATIX_APP_UID=10001
+ExecStart=/usr/bin/python3 /opt/katix/manager/katix_manager.py serve
+Restart=always
+RestartSec=5
+# Hardening that does not get in the way of the agent's work
+NoNewPrivileges=false
+PrivateTmp=true
+ProtectHome=false
+ProtectSystem=false
+UMask=0077
+
+[Install]
+WantedBy=multi-user.target

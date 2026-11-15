@@ -1,0 +1,20 @@
+# Security review 2 — everything added since review 1 (2026-11-11)
+
+Scope: Web Push endpoints, first-run setup link, WebAuthn quick unlock, Manager API/proxy/sandbox/release, share target, service-worker caching, static gzip/cache headers.
+Method: read the code paths against the threat list, then add or confirm tests. Findings are ranked; every fix has a test.
+
+| # | Area | Finding | Result |
+|---|---|---|---|
+| 1 | Setup link | Token = 256-bit random, only SHA-256 stored, single use (atomic `UPDATE … WHERE used_at IS NULL`), 24 h cap, issuing a new link kills older ones, flow closed forever once an owner exists; token removed from the address bar (`history.replaceState`) and sent in the URL *fragment* (never reaches proxy logs); `/setup` served `no-store`. Failed attempts are throttled with the login limiter; after the owner exists no failure is recorded, so setup spam cannot lock the owner out of login. | OK, `tests/test_setup.py` (6) |
+| 2 | Push public endpoints | `/api/push/ack` needs an HMAC token (constant-time compare, 128 bit); `/api/push/resubscribe` needs the device token; the push service host is allow-listed at subscribe, resubscribe and send (no SSRF through a forged subscription). | OK, `tests/test_push.py` |
+| 3 | WebAuthn | Own verifier: challenge single-use and session-bound, origin + rpId hash checked, UV required, sign-counter monotonic, ES256 only, attestation "none". | OK, `tests/test_passkeys.py` (20) |
+| 4 | Manager API (app side) | Proxy only; session + module switch + CSRF/Origin; step-up id lives server-side per login session and is verifiable only by the host service; scope/policy/project-autonomy changes need a fresh manager code at the service; the brain has no tool, automations/Telegram sources are refused by the service itself. | OK, `tests/test_manager_api.py`, `tests/test_manager.py` |
+| 5 | Manager sandbox | Kernel layer independent of the policy engine (see DESIGN §12.1); 38 host probes incl. an end-to-end job with policy forced to allow-all. | OK, `./host-tests.sh` |
+| 6 | Manager network | Own netns + filtering proxy (rebinding-safe, global addresses only, mail ports blocked, audited). Literal-IP, `localhost.`, decimal/octal IP forms are all decided on the resolved address. | OK, unit + host probes |
+| 7 | Release pipeline | Scripts executed from the agent's clone are security-critical (card); git hardened against clone config; **bug found and fixed**: after a failed deploy the schema version was read from the crashed new container, so a migration that had run was not detected → now read from the restored old container; verified on a real throwaway stack (13 checks). | Fixed, `./host-tests.sh release` |
+| 8 | Share target / SW caching | The service worker never caches `/api/*` and never stores authenticated responses in the Cache API (shell files only, keyed by build hash). Read-cache of GET data lives in IndexedDB on the device and is wiped on logout. Shared content stays in IndexedDB until the owner opens the Share page. No server `POST /share` route exists. | OK (documented: device storage is not encrypted at rest) |
+| 9 | Static gzip | Applied only to text assets (`.js/.css/.html/.json/.svg/.webmanifest`, `/`, `/setup`), never to `/api/*` (BREACH-style attacks, SSE streams). | OK, `tests/test_hardening.py` |
+| 10 | Compose naming | **Incident fixed**: generic service alias `app` on `katix_edge` hijacked another stack's upstream. Service renamed `katix-app`; preflight now fails on generic or colliding aliases. | Fixed |
+| 11 | Hang found by screenshots | `PushManager.getSubscription()` blocks the main thread in headless desktop WebKit; now only called for devices that enabled push before or installed iOS apps; `serviceWorker.ready` is raced with a timeout. Availability bug, not a security one. | Fixed, shots regression check |
+
+Residual risks are listed in DESIGN §12.1 (Manager) and docs/RUNBOOK.md (device storage). Not re-reviewed because unchanged: auth, executor, approvals (review 1).

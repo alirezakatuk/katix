@@ -1,0 +1,62 @@
+name: ${KATIX_PROJECT:-katix}      # install.sh sets KATIX_PROJECT/KATIX_CONTAINER/KATIX_PORT/KATIX_EDGE_NET in .env so a second copy can live beside another stack
+services:
+  katix-app:      # unique service name ON PURPOSE: it is also a DNS alias on katix_edge; a generic name like "app" collides with other stacks' upstreams (outage 2026-11-11)
+    container_name: ${KATIX_CONTAINER:-katix-app-1}
+    build:
+      context: .
+      args:
+        WITH_VOICE: ${WITH_VOICE:-1}     # 0 = lean image (~730 MB) without speech engines (~1.4 GB with)
+    image: katix-app:${KATIX_TAG:-dev}      # the Manager's release pipeline switches this tag (and switches back on failure)
+    restart: unless-stopped
+    ports:
+      - "127.0.0.1:${KATIX_PORT:-8470}:8470"
+    volumes:
+      - katix-data:/data
+      - ${KATIX_IMPORT_DIR:-./import}:/import:ro        # optional: sources.txt for the news importer
+      - ${KATIX_RUN_DIR:-./run}:/run/katix   # executor socket + link key (see docs/INSTALL.md)
+    environment:
+      KATIX_SECURE_COOKIES: "${KATIX_SECURE_COOKIES:-1}"
+      KATIX_TRUST_PROXY: "${KATIX_TRUST_PROXY:-0}"
+      KATIX_PUBLIC_URL: "${KATIX_PUBLIC_URL:-https://katix.example.com}"
+      KATIX_BACKGROUND: "1"
+      KATIX_UI_LANGUAGE: "${KATIX_UI_LANGUAGE:-}"     # bootstrap language of a fresh install (en|fa); the owner can change it in the first-run flow and in Settings
+    networks: [default, edge]
+    env_file:
+      - path: ${KATIX_ENV_FILE:-./katix.env}
+        required: false
+    mem_limit: ${KATIX_APP_MEM:-450m}      # raise (e.g. 700m) only if you pick the 'base' speech model
+    cpus: 1.0
+    read_only: true
+    tmpfs: ["/tmp:size=128m"]
+    pids_limit: 200
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+    healthcheck:
+      test: ["CMD","python","-c","import urllib.request as u;u.urlopen('http://127.0.0.1:8470/api/health',timeout=3)"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+  # Optional HTTPS front door (profile "caddy", enabled by `install.sh --domain example.com`): automatic Let's Encrypt certificates.
+  # Needs ports 80/443 free on the host; if you already run a reverse proxy, do not enable it (see docs/INSTALL.md, "behind an existing reverse proxy").
+  katix-caddy:
+    profiles: ["caddy"]
+    image: caddy:2-alpine
+    container_name: ${KATIX_CADDY_CONTAINER:-katix-caddy-1}
+    restart: unless-stopped
+    ports: ["80:80", "443:443", "443:443/udp"]
+    volumes:
+      - ${KATIX_CADDYFILE:-./caddy/Caddyfile}:/etc/caddy/Caddyfile:ro
+      - caddy-data:/data
+      - caddy-config:/config
+    depends_on: [katix-app]
+    mem_limit: 128m
+    cap_drop: [ALL]
+    cap_add: [NET_BIND_SERVICE]
+    security_opt: ["no-new-privileges:true"]
+networks:
+  edge:
+    name: ${KATIX_EDGE_NET:-katix_edge}
+volumes:
+  katix-data:
+  caddy-data:
+  caddy-config:

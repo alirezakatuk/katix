@@ -1,0 +1,4 @@
+# WebKit (the iPhone engine) for screenshots. Browsers are NOT baked in: they come from the host cache mounted at /root/.cache/ms-playwright.
+FROM python:3.12-slim
+RUN apt-get update -qq && apt-get install -y -qq libatomic1 >/dev/null && pip install --no-cache-dir playwright==1.65.0 pyotp==2.9.0 httpx==0.28.1 \
+ && playwright install-deps webkit >/dev/null 2>&1 && rm -rf /var/lib/apt/lists/*

@@ -1,0 +1,23 @@
+# Screenshot/demo stack (separate project + port + volume; never production). Web files are bind-mounted so UI edits need no rebuild.
+name: katixdemo
+services:
+  katix-app:
+    container_name: katixdemo-app-1
+    ports: !override ["127.0.0.1:8471:8470"]     # !override: do NOT also publish the production port 8470
+    volumes:
+      - katixdemo-data:/data
+      - ./app/katix/web:/srv/app/katix/web:ro
+      - ${KATIX_E2E_MODELS:-./data/voice-cache}:/models:ro
+    environment:
+      KATIX_FAKE_BRAIN: "1"
+      KATIX_DEMO: "1"
+      KATIX_BACKGROUND: "0"      # keep the seeded data static: no live checks/pollers in the demo
+      KATIX_SECURE_COOKIES: "0"
+      KATIX_MODELS_DIR: /models
+    networks: [default]
+    env_file: []
+volumes:
+  katixdemo-data:
+networks:
+  edge:
+    name: katixdemo_edge

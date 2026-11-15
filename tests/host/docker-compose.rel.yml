@@ -1,0 +1,13 @@
+# Override for the REAL release-pipeline test: own project (katixrel), container, port 8474, volume and network. Never the production names.
+services:
+  katix-app:
+    container_name: katixrel-app-1
+    ports: !override ["127.0.0.1:8474:8470"]
+    environment:
+      KATIX_FAKE_BRAIN: "1"
+      KATIX_SECURE_COOKIES: "0"
+      KATIX_BACKGROUND: "0"
+    env_file: !reset []
+networks:
+  edge:
+    name: katixrel_edge

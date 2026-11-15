@@ -1,0 +1,14 @@
+__pycache__/
+*.pyc
+.venv/
+data/
+*.sqlite*
+.env
+node_modules/
+katix.env
+import/
+data/tmp/
+tmp/
+caddy/
+run/
+backups/

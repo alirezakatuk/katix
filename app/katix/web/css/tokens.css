@@ -1,0 +1,45 @@
+/* Design tokens. Everything visual derives from these; appearance settings change them live (see js/theme.js). */
+@font-face{font-family:"Vazirmatn";src:url("/fonts/Vazirmatn.woff2") format("woff2");font-weight:100 900;font-display:swap}
+:root{
+  --font:"Vazirmatn",system-ui,sans-serif;--fade:to left;--mono:ui-monospace,"SF Mono",Menlo,Consolas,monospace;
+  --s1:4px;--s2:8px;--s3:12px;--s4:16px;--s5:20px;--s6:24px;--s7:32px;--s8:40px;
+  --r-sm:8px;--r:12px;--r-lg:16px;--r-full:999px;
+  --t-fast:120ms;--t:200ms;--ease:cubic-bezier(.2,.7,.2,1);
+  --fs-title:1.5rem;--fs-h:1.0625rem;--fs-body:.9375rem;--fs-cap:.8125rem;--fs-xs:.75rem;
+  --row-pad:12px;--side-w:244px;--top-h:60px;--tab-h:64px;
+  --safe-top:env(safe-area-inset-top,0px);--safe-bottom:env(safe-area-inset-bottom,0px);
+  --accent:#6ea8ff;--accent-ink:#06101f;
+  --accent-soft:color-mix(in srgb,var(--accent) 16%,transparent);--accent-line:color-mix(in srgb,var(--accent) 45%,transparent);
+  --ok-soft:color-mix(in srgb,var(--ok) 15%,transparent);--warn-soft:color-mix(in srgb,var(--warn) 16%,transparent);
+  --bad-soft:color-mix(in srgb,var(--bad) 15%,transparent);--info-soft:color-mix(in srgb,var(--info) 15%,transparent);
+}
+:root,:root[data-theme=dark]{
+  color-scheme:dark;
+  --bg:#0b0f17;--surface:#121826;--surface-2:#182033;--surface-3:#202b44;--line:#222d46;--line-soft:#1a2338;
+  --text:#e9eef8;--text-2:#a9b5cb;--text-3:#8795ae;--accent-text:var(--accent);
+  --ok:#3fd09a;--warn:#f2b84b;--bad:#ff6f7e;--info:#62b6ff;
+  --sh-1:0 1px 0 rgba(255,255,255,.03) inset,0 1px 2px rgba(0,0,0,.35);--sh-2:0 8px 24px rgba(0,0,0,.45);--sh-3:0 24px 64px rgba(0,0,0,.6);
+  --overlay:rgba(4,7,12,.62);
+}
+:root[data-theme=light]{
+  color-scheme:light;
+  --bg:#f4f6fb;--surface:#ffffff;--surface-2:#eef1f8;--surface-3:#e3e8f2;--line:#dfe5ef;--line-soft:#eaeef5;
+  --text:#141a2a;--text-2:#46526b;--text-3:#5b6780;--accent-text:color-mix(in srgb,var(--accent) 62%,#000);
+  --ok:#0b7551;--warn:#8b5b17;--bad:#bc2c41;--info:#1b69af;
+  --sh-1:0 1px 2px rgba(20,30,60,.06),0 0 0 1px rgba(20,30,60,.02);--sh-2:0 8px 24px rgba(20,30,60,.12);--sh-3:0 24px 64px rgba(20,30,60,.2);
+  --overlay:rgba(20,26,42,.45);
+}
+@media (prefers-color-scheme:light){
+  :root:not([data-theme]){
+    color-scheme:light;
+    --bg:#f4f6fb;--surface:#ffffff;--surface-2:#eef1f8;--surface-3:#e3e8f2;--line:#dfe5ef;--line-soft:#eaeef5;
+    --text:#141a2a;--text-2:#46526b;--text-3:#5b6780;--accent-text:color-mix(in srgb,var(--accent) 62%,#000);
+    --ok:#0b7551;--warn:#8b5b17;--bad:#bc2c41;--info:#1b69af;
+    --sh-1:0 1px 2px rgba(20,30,60,.06);--sh-2:0 8px 24px rgba(20,30,60,.12);--sh-3:0 24px 64px rgba(20,30,60,.2);--overlay:rgba(20,26,42,.45);
+  }
+}
+:root[data-size=small]{font-size:14px}:root[data-size=normal]{font-size:16px}:root[data-size=large]{font-size:18px}:root[data-size=xlarge]{font-size:20px}
+:root[data-density=compact]{--row-pad:8px;--s4:14px}
+/* English: a system/Inter-like stack first; Vazirmatn stays as the fallback so Persian user content (names, notes) still renders well */
+:root[lang=en]{--font:Inter,system-ui,-apple-system,"Segoe UI",Roboto,"Helvetica Neue",Arial,"Vazirmatn",sans-serif;--fade:to right}
+@media (prefers-reduced-motion:reduce){:root{--t-fast:0ms;--t:0ms}*,*::before,*::after{animation:none!important;transition:none!important}      /* none, not .001ms: a 0-length animation can be left at frame 0 (opacity 0) by WebKit */}

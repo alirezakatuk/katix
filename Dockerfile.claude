@@ -1,0 +1,9 @@
+# Built ONCE per CLI version as the tagged image katix-claude:<version> (tagged images are not touched by builder-cache prunes).
+# Contains only the single native Claude Code binary at /claude.
+FROM node:22-slim AS fetch
+ARG CLAUDE_CODE_VERSION
+RUN npm install -g @anthropic-ai/claude-code@${CLAUDE_CODE_VERSION} && npm cache clean --force \
+ && case "$(uname -m)" in x86_64) P=x64;; aarch64) P=arm64;; *) echo "unsupported CPU $(uname -m)"; exit 1;; esac \
+ && cp "$(npm root -g)/@anthropic-ai/claude-code/node_modules/@anthropic-ai/claude-code-linux-$P/claude" /claude && /claude --version
+FROM scratch
+COPY --from=fetch /claude /claude
